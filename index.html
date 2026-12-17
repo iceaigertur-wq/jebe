@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Python программалау тілі — Шарды жару (VR)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&subset=cyrillic,cyrillic-ext&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1a2b;font-family:Nunito,sans-serif;color:#fff}
+canvas{display:block;touch-action:none}
+.glass{background:rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:2px solid rgba(255,255,255,.5);border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#menu .glass{max-width:680px;padding:26px;text-align:center;font-size:24px;line-height:1.35}
+h1{margin:0 0 6px;font-size:40px}
+button,input{font:800 26px Nunito,sans-serif;border-radius:20px;border:0;padding:14px 26px;margin:8px;cursor:pointer}
+input{background:#fff;color:#123;text-align:center;width:80%;max-width:360px}
+.go{background:#44d17a;color:#063}.vr{background:#ffd23f;color:#421}
+#bar{position:fixed;top:10px;right:10px;display:none;gap:6px}
+#bar button{font-size:26px;padding:8px 14px;margin:0;background:rgba(255,255,255,.25);color:#fff;border:2px solid rgba(255,255,255,.5)}
+#fl{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+</style>
+</head>
+<body>
+<div id="menu"><div class="glass">
+  <h1>🏹 Python программалау тілі</h1>
+  <div>Пән: Информатика · 9-сынып<br>Тақырып: Python программалау тілі</div>
+  <p>🎯 Дұрыс жауабы бар шарды жар!<br>🥽 VR-контроллер триггері · 🖱️ тышқан / саусақ · ⬅️➡️ және Enter</p>
+  <input id="nm" placeholder="Атыңды жаз ✏️" maxlength="30"><br>
+  <button class="go" id="play">Ойнау ▶</button>
+  <button class="vr" id="vrBtn" style="display:none">🥽 VR-да ойнау</button>
+</div></div>
+<div id="bar">
+  <button id="snd" title="Дыбыс">🔊</button><button id="spk" title="Сұрақты оқы">🗣️</button>
+<button id="copyB" title="Нәтижені көшіру" style="display:none">📋 Нәтижені көшіру</button>
+</div>
+<div id="fl"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ===================== 1. QUESTIONS (мұғалім осы тізімді өзгерте алады) =====================
+// 3 кезең: 1–5 кіріспе (айнымалы, print, input, %, //), 6–10 циклдар (for, while), 11–15 тізімдер (массив).
+// gap: code:true болса код қаріпімен көрсетіледі; answer — options ішіндегі дұрыс нұсқаның нөмірі (0-ден).
+// tf: answer true/false. Әр кезеңнің ішінде реті араласады, бірақ кезеңдер ауыспайды.
+const QUESTIONS = [
+ // ---- 1-кезең: Python-ға кіріспе ----
+ { type:"tf", q:"x = 5 жолында x — айнымалы, ол 5 мәнін сақтайды.", answer:true, explain:"Иә! Айнымалы — мән сақталатын аты бар «қорап». = белгісі мәнді қорапқа салады." },
+ { type:"gap", code:true, text:'a = 5\nb = 3\n___(a + b)  # экранға 8 шығады', options:["print","input","len"], answer:0, explain:"Экранға нәтиже шығаратын команда — print(). Есте сақта: print — «баспаға шығар»." },
+ { type:"gap", code:true, text:'аты = ___("Атың кім? ")', options:["input","print","int"], answer:0, explain:"Пернетақтадан деректі input() функциясы қабылдайды. input — «кіріс», print — «шығыс»." },
+ { type:"gap", code:true, text:'# 17-ні 5-ке бөлгендегі қалдық\nprint(17 % 5)  # нәтиже: ___', options:["2","3","3.4"], answer:0, explain:"% — қалдық амалы: 17 = 3·5 + 2, қалдық 2. Нәтиже 3 — бұл бөлімнің бүтін бөлігі, қалдық емес." },
+ { type:"tf", q:"print(17 // 5) командасы экранға 3 шығарады.", answer:true, explain:"// — бүтін бөлу: 17-де 5 үш рет сыяды, қалдық 2 ескерілмейді. Жай бөлу / болса, нәтиже 3.4 болар еді." },
+ // ---- 2-кезең: Циклдар (for, while) ----
+ { type:"gap", code:true, text:'for i in ___(3):\n    print(i)\n# нәтиже: 0 1 2', options:["range","len","input"], answer:0, explain:"range(3) 0, 1, 2 сандарын береді. Санау 0-ден басталады, соңғы сан кірмейді." },
+ { type:"tf", q:"for i in range(5): print(i) командасы 1, 2, 3, 4, 5 сандарын шығарады.", answer:false, explain:"range(5) 0, 1, 2, 3, 4 береді: 0-ден басталады, 5 кірмейді." },
+ { type:"gap", code:true, text:'n = 3\n___ n > 0:\n    print(n)\n    n = n - 1\n# нәтиже: 3 2 1', options:["while","for","if"], answer:0, explain:"Шарт ақиқат болғанша қайталайтын цикл — while («әзірше»). if тек бір рет тексереді." },
+ { type:"gap", code:true, text:'s = 0\nfor i in range(1, 4):\n    s = s + i\nprint(s)  # нәтиже: ___', options:["6","3","10"], answer:0, explain:"i мәндері 1, 2, 3. s = 0+1+2+3 = 6. 3 — тек соңғы i, 10 болу үшін range(1, 5) керек еді." },
+ { type:"tf", q:"while циклінде шарт өзгермесе, цикл мәңгі жалғасуы мүмкін.", answer:true, explain:"Иә! Егер n мәні цикл ішінде өзгермесе, шарт әрқашан ақиқат болып, цикл тоқтамайды. Айнымалыны жаңартуды ұмытпа." },
+ // ---- 3-кезең: Тізімдер (массив) ----
+ { type:"gap", code:true, text:'a = [4, 7, 9]\nprint(a[___])  # нәтиже: 4', options:["0","1","4"], answer:0, explain:"Тізім индексі 0-ден басталады, сондықтан бірінші элемент — a[0]." },
+ { type:"tf", q:"Python-да тізімнің бірінші элементінің индексі — 1.", answer:false, explain:"Индекс 0-ден басталады: a[0] — бірінші элемент. Дәл range сияқты, санау нөлден басталады." },
+ { type:"gap", code:true, text:'a = [4, 7, 9]\na.___(12)\n# a = [4, 7, 9, 12]', options:["append","print","len"], answer:0, explain:"Тізімнің соңына элемент қосатын әдіс — append(). append — «қоса жалғау»." },
+ { type:"tf", q:"a = [4, 7, 9] болса, len(a) экранға 3 шығарады.", answer:true, explain:"len() — тізімдегі элементтер саны. Үш элемент бар: 4, 7 және 9. Ал ең соңғы индекс — 2." },
+ { type:"gap", code:true, text:'a = [2, 5, 3]\ns = 0\nfor x in a:\n    s = s + x\nprint(s)  # нәтиже: ___', options:["10","3","7"], answer:0, explain:"x тізімнің әр элементін алады: 2 + 5 + 3 = 10. 3 — тек соңғы элемент, 7 — алғашқы екеуінің қосындысы." }
+];
+
+// ===================== 2. БАПТАУЛАР =====================
+const $=id=>document.getElementById(id), rnd=(a,b)=>a+Math.random()*(b-a), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const MOB=/Android|iPhone|iPad|Mobile|OculusBrowser|Quest/i.test(navigator.userAgent);
+const PRAISE=['Тамаша! 🎉','Керемет! 🌟','Өте жақсы! 👏','Сен — данышпансың! 🦉','Жарайсың! 🚀','Ғажап! ✨'];
+const WORD=['Жақсы бастама! Қателерден үйренеміз 🌱','Жақсы нәтиже! Тағы бір қадам жеткілікті 🌟','Тамаша! Сен Python-ды жақсы түсінесің 🏆'];
+const BCOL=[0xff6b6b,0xffd93d,0x4dabf7], BICO=['★','♥','◆'];
+const ST=[{top:0x58c4ff,bot:0xfff3c4,fog:0xdff7d0,gr:0x7bd86c,hemi:1,sun:.9},{top:0x5a6f8c,bot:0xaab8c8,fog:0x9fb0c0,gr:0x4f9a78,hemi:.7,sun:.35},{top:0x0f0c33,bot:0x5b2f8f,fog:0x2a1f55,gr:0x2f6f62,hemi:.6,sun:.25}]
+  .map(s=>({top:new THREE.Color(s.top),bot:new THREE.Color(s.bot),fog:new THREE.Color(s.fog),gr:new THREE.Color(s.gr),hemi:s.hemi,sun:s.sun}));
+let S={state:'menu',qs:[],qi:0,stage:0,bal:[],hints:3,score:0,wrong:[],streak:0,best:0,sel:1,turbo:0,glow:-1,name:''};
+try{const n=localStorage.getItem('pyname');if(n)$('nm').value=n}catch(e){}
+
+// ===================== 3. РЕНДЕР =====================
+const renderer=new THREE.WebGLRenderer({antialias:!MOB,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2));
+renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+const cv=renderer.domElement, scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(70,1,.1,900), rig=new THREE.Group();
+rig.add(camera); scene.add(rig); scene.fog=new THREE.Fog(0xdff7d0,30,150);
+let yaw=0,pitch=0;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<1?95:70;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const hemi=new THREE.HemisphereLight(0xffffff,0x88aa88,1), sun=new THREE.DirectionalLight(0xffffff,.9);
+sun.position.set(20,40,10);scene.add(hemi,sun);
+const skyU={top:{value:ST[0].top.clone()},bot:{value:ST[0].bot.clone()}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(500,16,10),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 top,bot;varying vec3 p;void main(){float h=smoothstep(-.1,.7,normalize(p).y);gl_FragColor=vec4(mix(bot,top,h),1.);}'}));
+sky.renderOrder=-1;scene.add(sky);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:ST[0].gr.clone(),flatShading:true}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+// ===================== 4. ӘЛЕМ (джунгли: ағаш, жапырақ, храм, сарқырама, құс) =====================
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.8},o));
+const GM=[0x4cc76b,0x3fb58a,0x7ad65a].map(c=>mat(c)), TM=mat(0x8a5a33), STONE=mat(0xb9b2a0), LEAFM=mat(0x57d36a), WATM=mat(0x7fd8ff,{transparent:true,opacity:.6,emissive:0x2a7ab0,emissiveIntensity:.4});
+const mk=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
+const props=[];
+function addProp(type,n,build){for(let i=0;i<n;i++){const g=new THREE.Group(),p={g,type,w:null};build(g,p);scene.add(g);props.push(p);place(p,true)}}
+function place(p,init){const z=init?rig.position.z+rnd(10,-170):rig.position.z-rnd(120,175),s=Math.random()<.5?-1:1;let x=s*rnd(7,32);
+ if(p.type=='temple')x=s*rnd(20,36);if(p.type=='fall')x=s*rnd(38,55);if(p.type=='bird')x=rnd(-14,14);
+ p.g.position.set(x,p.type=='bird'?rnd(6,10):0,z);p.g.rotation.y=rnd(0,6.28);if(p.type=='leaf'){p.g.position.y=rnd(1.5,3.5)}}
+addProp('tree',MOB?12:18,g=>{const s=rnd(.8,1.5);g.add(mk(new THREE.CylinderGeometry(.3,.4,2.4,5),TM,0,1.2,0),mk(new THREE.ConeGeometry(2,3,6),GM[Math.random()*3|0],0,3.4,0),mk(new THREE.ConeGeometry(1.5,2.4,6),GM[Math.random()*3|0],0,5.2,0));g.scale.setScalar(s)});
+addProp('leaf',6,g=>{const l=mk(new THREE.SphereGeometry(1,6,4),LEAFM);l.scale.set(rnd(3,5),.15,rnd(1.8,2.6));l.rotation.z=rnd(-.3,.3);g.add(l)});
+addProp('temple',3,g=>{g.add(mk(new THREE.BoxGeometry(7,1,7),STONE,0,.5,0),mk(new THREE.BoxGeometry(5,1,5),STONE,0,1.5,0),mk(new THREE.BoxGeometry(3,3,3),STONE,0,3.5,0),mk(new THREE.BoxGeometry(3.8,.6,3.8),mat(0x8f8777),0,5.3,0))});
+addProp('fall',2,g=>{g.add(mk(new THREE.BoxGeometry(5,16,.6),WATM,0,8,0),mk(new THREE.CylinderGeometry(4,4,.3,8),WATM,0,.15,2))});
+addProp('bird',MOB?4:6,(g,p)=>{const c=mat(new THREE.Color().setHSL(Math.random(),.9,.6)),b=mk(new THREE.ConeGeometry(.25,.8,5),c);b.rotation.x=-Math.PI/2;g.add(b);p.w=[-1,1].map(s=>{const w=new THREE.Group(),m=mk(new THREE.BoxGeometry(1,.05,.35),c,s*.5,0,0);w.add(m);g.add(w);return w})});
+
+// ===================== 5. КЕЙІПКЕР (жебе: әрдайым шарларға бағытталып тұрады) =====================
+const owl=new THREE.Group(), arrowIn=new THREE.Group(), eyes=[];
+const shaft=mk(new THREE.CylinderGeometry(.06,.06,.9,8),mat(0xffb703),0,0,-.1);shaft.rotation.x=Math.PI/2;
+const tip=mk(new THREE.ConeGeometry(.19,.5,8),mat(0xff5d5d),0,0,.6);tip.rotation.x=Math.PI/2;
+arrowIn.add(shaft,tip);
+[0,Math.PI/2].forEach(a=>{const f=mk(new THREE.BoxGeometry(.42,.02,.3),mat(0x4dabf7),0,0,-.5);f.rotation.z=a;arrowIn.add(f)});
+[-1,1].forEach(s=>{const e=mk(new THREE.SphereGeometry(.06,8,6),mat(0xffffff),s*.08,.14,.38),p=mk(new THREE.SphereGeometry(.03,6,5),mat(0x222222),s*.085,.16,.43);eyes.push(e,p);arrowIn.add(e,p)});
+owl.add(arrowIn);owl.position.set(0,.8,-2.4);owl.scale.setScalar(1.1);owl.userData={happy:0,think:0};rig.add(owl);
+
+// ===================== 6. ЭФФЕКТТЕР (бөлшектер пулы: ұшқын, конфетти) =====================
+const NP=MOB?140:300,pg=new THREE.BufferGeometry(),pp=new Float32Array(NP*3).fill(-999),pc=new Float32Array(NP*3),pv=new Float32Array(NP*3),pl=new Float32Array(NP);let pI=0;
+pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
+const spr=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.4,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.45,map:spr,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
+function burst(p,n,col,sp=4,multi=false){const cc=new THREE.Color(col);for(let k=0;k<n;k++){const i=pI++%NP,c=multi?new THREE.Color().setHSL(Math.random(),.9,.6):cc;pp.set([p.x,p.y,p.z],i*3);pc.set([c.r,c.g,c.b],i*3);pv.set([rnd(-sp,sp),rnd(0,sp),rnd(-sp,sp)],i*3);pl[i]=rnd(.8,1.6)}}
+const rain=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:.08,color:0xbfe4ff,transparent:true,opacity:0}));const RN=MOB?150:300,rp=new Float32Array(RN*3);
+for(let i=0;i<RN;i++)rp.set([rnd(-12,12),rnd(0,12),rnd(-14,4)],i*3);rain.geometry.setAttribute('position',new THREE.BufferAttribute(rp,3));rain.frustumCulled=false;scene.add(rain);
+function flash(c,o=.35){const f=$('fl');f.style.transition='none';f.style.background=c;f.style.opacity=o;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0})}
+
+// ===================== 7. ДЫБЫС (Web Audio синтезі) =====================
+let AC=null,muted=false;
+function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();const sc=[262,294,330,392,440,523];setInterval(()=>{if(Math.random()<.7)tone(sc[Math.random()*6|0],1.4,'sine',.03)},650)}catch(e){}}
+function tone(f,d=.2,type='sine',v=.15,delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+const sGood=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.18,i*.09)), sSoft=()=>{tone(330,.35,'sine',.1);tone(262,.5,'sine',.08,.2)}, sPop=()=>tone(220,.12,'square',.1);
+
+// ===================== 8. ИНТЕРФЕЙС (әйнек панельдер: VR-да да, экранда да көрінеді) =====================
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function wrap(x,t,px,py,mw,lh){let y=py;t.split('\n').forEach(line=>{let cur='';line.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(x.measureText(tt).width>mw&&cur){x.fillText(cur,px,y);y+=lh;cur=w}else cur=tt});x.fillText(cur,px,y);y+=lh});return y}
+function Panel(w,h,pw,ph,glass=true){const c=document.createElement('canvas');c.width=pw;c.height=ph;const t=new THREE.CanvasTexture(c),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false}));
+ m.draw=fn=>{const x=c.getContext('2d');x.clearRect(0,0,pw,ph);if(glass){rr(x,6,6,pw-12,ph-12,36);x.fillStyle='rgba(20,45,90,.74)';x.fill();x.lineWidth=5;x.strokeStyle='rgba(255,255,255,.65)';x.stroke()}fn(x,pw,ph);t.needsUpdate=true};return m}
+const btns=[];
+function Btn(w,h,pos,col,cb){const m=Panel(w,h,512,Math.round(512*h/w),false);m.position.set(...pos);m.visible=false;m.userData.hit=cb;
+ m.set=l=>m.draw((x,pw,ph)=>{rr(x,6,6,pw-12,ph-12,ph/2.2);x.fillStyle=col;x.fill();x.lineWidth=5;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='800 46px Nunito,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(l,pw/2,ph/2+3);x.textBaseline='alphabetic'});
+ rig.add(m);btns.push(m);return m}
+const qP=Panel(4,2,1024,512),hud=Panel(2.4,.4,768,128),resP=Panel(4.4,3,1024,700);
+qP.position.set(0,2.75,-3.2);hud.position.set(.2,.35,-2.3);resP.position.set(0,2.1,-3.4);[qP,hud,resP].forEach(p=>{p.visible=false;rig.add(p)});
+const btnNext=Btn(1.5,.5,[1.8,.9,-2.6],'#2fb35f',()=>{if(S.state=='ban')spawn();else{S.qi++;nextQ()}}),
+ btnRe=Btn(1.8,.55,[-1.1,.55,-2.6],'#2fb35f',()=>startGame(QUESTIONS)), btnMis=Btn(2.2,.55,[1.1,.55,-2.6],'#e0803a',()=>startGame(S.wrong,true));
+btnNext.set('Әрі қарай ▶');btnRe.set('🔄 Қайта ойнау');btnMis.set('🔁 Қателерді қайталау');
+function drawQ(){const q=S.cur;qP.draw((x,w,h)=>{x.textAlign='center';x.fillStyle='#ffe28a';x.font='800 38px Nunito,sans-serif';x.fillText(q.type=='gap'?'🧩 Бос орынды толтыр':'🤔 Ақиқат па, жалған ба?',w/2,64);x.fillStyle='#fff';
+ if(q.code){x.textAlign='left';x.font='700 44px "Courier New",monospace';let y=140;q.text.split('\n').forEach(l=>{x.fillText(l,70,y);y+=58})}else{x.font='800 48px Nunito,sans-serif';wrap(x,q.type=='gap'?q.text:q.q,w/2,160,w-120,62)}})}
+function drawFB(ok){qP.draw((x,w,h)=>{x.textAlign='center';x.font='800 48px Nunito,sans-serif';x.fillStyle=ok?'#9dffb0':'#ffe28a';x.fillText(ok?S.praise+'  +10':'Ештеңе етпейді! Бірге қарайық 🌱',w/2,70);x.fillStyle='#fff';x.font='700 38px Nunito,sans-serif';wrap(x,(ok?'':'Дұрыс жауап: '+S.cur.opts[S.cur.ans]+'\n')+S.cur.explain,w/2,140,w-100,50)})}
+function drawHUD(){const n=S.qs.length;hud.draw((x,w,h)=>{x.font='800 38px Nunito,sans-serif';x.fillStyle='#fff';x.textAlign='left';x.fillText('⭐ '+S.score*10,30,56);x.textAlign='center';x.fillText(['🌿','🌧️','✨'][S.stage||0]+' Сұрақ '+Math.min(S.qi+1,n)+' / '+n,w/2,56);
+ rr(x,30,82,w-60,18,9);x.fillStyle='rgba(255,255,255,.3)';x.fill();rr(x,30,82,Math.max(18,(w-60)*S.qi/n),18,9);x.fillStyle='#7dff9a';x.fill()})}
+function badges(){const b=[],n=S.qs.length;if(!S.wrong.length)b.push('🏆 Қатесіз!');if(S.best>=5)b.push('⚡ Жылдам ойшыл');if(S.score/n>=.8)b.push('🎓 Тақырып шебері');if(S.mist)b.push('💪 Табанды');return b.length?b:['🌱 Өсу жолында']}
+function qText(q){return(q.type=='gap'?q.text:q.q).replace(/\n/g,' ')}
+function drawRes(){const n=S.qs.length,p=Math.round(S.score/n*100),st=p>=85?3:p>=55?2:1;resP.draw((x,w,h)=>{x.textAlign='center';x.fillStyle='#ffe28a';x.font='800 64px Nunito,sans-serif';x.fillText(S.score+' / '+n+' дұрыс',w/2,92);x.fillStyle='#fff';x.font='800 46px Nunito,sans-serif';x.fillText(p+'%   '+'★'.repeat(st)+'☆'.repeat(3-st),w/2,158);
+ x.font='700 34px Nunito,sans-serif';x.fillText(WORD[st-1],w/2,212);x.fillStyle='#9dffb0';x.fillText(badges().join('   '),w/2,270);x.fillStyle='#fff';x.textAlign='left';x.font='700 30px Nunito,sans-serif';let y=335;
+ if(S.wrong.length){x.fillText('Қайталайтын сұрақтар:',50,y);y+=46;S.wrong.slice(0,5).forEach(q=>{x.fillText('• '+qText(q).slice(0,34)+'… → '+q.opts[q.ans],50,y);y+=44})}else x.fillText('Барлық сұраққа дұрыс жауап бердің! 🎉',50,y)})}
+$('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊'};
+$('spk').onclick=()=>{if(!S.cur||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance((S.cur.type=='gap'?S.cur.text.replace(/_+/g,'бос орын'):S.cur.q));u.lang='kk-KZ';speechSynthesis.cancel();speechSynthesis.speak(u)};
+$('copyB').onclick=()=>{const d=new Date().toLocaleDateString('kk-KZ'),n=S.qs.length;let t='Оқушы: '+S.name+'\nКүні: '+d+'\nПән: Информатика\nТақырып: Python программалау тілі\nНәтиже: '+S.score+' / '+n+' ('+Math.round(S.score/n*100)+'%)\nҚателер:\n';
+ t+=S.wrong.length?S.wrong.map((q,i)=>(i+1)+') '+qText(q)+'\n   Дұрыс жауап: '+q.opts[q.ans]+'\n   '+q.explain).join('\n'):'жоқ';
+ const ok=()=>{$('copyB').textContent='✅ Көшірілді';setTimeout(()=>$('copyB').textContent='📋 Нәтижені көшіру',1800)};
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>{});else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}};
+
+// ===================== 9. ОЙЫН ЛОГИКАСЫ =====================
+function prep(q){const o=q.type=='gap'?q.options.map((t,i)=>({t,c:i==q.answer})):[{t:'Ақиқат ✔',c:q.answer},{t:'Жалған ✖',c:!q.answer}];shuf(o);return Object.assign({},q,{opts:o.map(e=>e.t),ans:o.findIndex(e=>e.c)})}
+function order(l){const r=[],k=Math.ceil(l.length/3);for(let i=0;i<l.length;i+=k)r.push(...shuf(l.slice(i,i+k)));return r}
+function startGame(list,mist){initAudio();S.name=$('nm').value.trim()||'Оқушы';try{localStorage.setItem('pyname',S.name)}catch(e){}
+ Object.assign(S,{qs:order(list).map(prep),qi:0,score:0,hints:3,wrong:[],streak:0,best:0,mist:!!mist,stage:0,turbo:0,shown:-1});
+ $('menu').style.display='none';$('bar').style.display='flex';$('copyB').style.display='none';rig.position.y=5;
+ resP.visible=false;btnRe.visible=btnMis.visible=false;qP.visible=hud.visible=true;nextQ()}
+function clearBal(){S.bal.forEach(b=>scene.remove(b.g));S.bal=[]}
+const STN=['Кіріспе: айнымалы, шығару, енгізу, қалдық және бүтін бөлу','Циклдар: for және while','Тізімдер (массив)'],STE=['🌿 Жасыл таң','🌧️ Жаңбыр','✨ Жарқыраған түн'];
+function drawBan(first){const st=S.stage;qP.draw((x,w,h)=>{x.textAlign='center';x.fillStyle='#9dffb0';x.font='800 44px Nunito,sans-serif';x.fillText(first?(S.mist?'🔁 Қателерді қайталаймыз':'Ойын басталады! 🚀'):'🎉 Сіз келесі кезеңге өттіңіз!',w/2,80);
+ x.fillStyle='#ffe28a';x.font='800 52px Nunito,sans-serif';x.fillText((st+1)+'-кезең · '+STE[st],w/2,190);x.fillStyle='#fff';x.font='700 38px Nunito,sans-serif';wrap(x,S.mist?'Қателермен жұмыс':STN[st],w/2,270,w-120,50);x.fillStyle='#cfe8ff';x.font='700 30px Nunito,sans-serif';x.fillText('Дайын болсаң, «Бастаймыз» батырмасын бас',w/2,450)})}
+function nextQ(){clearBal();if(S.qi>=S.qs.length)return results();S.cur=S.qs[S.qi];S.stage=Math.min(2,Math.floor(S.qi*3/S.qs.length));
+ if(S.stage!==S.shown){const first=S.shown<0;S.shown=S.stage;S.state='ban';qP.visible=true;btnNext.visible=true;btnNext.set('Бастаймыз ▶');drawBan(first);drawHUD();
+  if(!first){sGood();flash('#fff',.3);burst(new THREE.Vector3(rig.position.x,rig.position.y+3,rig.position.z-4),70,0,8,true);owl.userData.happy=1.5}return}
+ spawn()}
+function spawn(){const q=S.cur;S.glow=-1;S.bz=rig.position.z-38;const n=q.opts.length,xs=n==3?[-2.5,0,2.5]:[-1.7,1.7];S.sel=n==3?1:0;
+ q.opts.forEach((t,i)=>S.bal.push(makeBalloon(t,BCOL[i],BICO[i],xs[i],S.bz,i)));
+ S.state='fly';btnNext.set('Әрі қарай ▶');btnNext.visible=false;qP.visible=true;drawQ();drawHUD();owl.userData.think=1.5}
+const BG=new THREE.SphereGeometry(.85,10,8),KG=new THREE.ConeGeometry(.12,.22,5);
+function makeBalloon(t,col,ico,x,z,i){const g=new THREE.Group(),m=mk(BG,mat(col,{roughness:.4,emissive:col,emissiveIntensity:.15}));m.scale.y=1.15;m.userData.hit=()=>answer(i);g.add(m);
+ const k=mk(KG,m.material,0,-.98,0);k.rotation.x=Math.PI;g.add(k);
+ const lb=Panel(1.5,.75,512,256,false);lb.draw((x2,w,h)=>{rr(x2,8,8,w-16,h-16,40);x2.fillStyle='rgba(255,255,255,.93)';x2.fill();x2.fillStyle='#123';x2.textAlign='center';x2.font='800 56px Nunito,sans-serif';x2.fillText(ico,w/2,86);let fs=74;do{x2.font='800 '+fs+'px Nunito,sans-serif';fs-=4}while(x2.measureText(t).width>440&&fs>24);x2.fillText(t,w/2,190)});
+ lb.position.z=.9;g.add(lb);g.position.set(x,1.3,z);scene.add(g);return{g,m,popped:false,i}}
+function answer(i){if(S.state!='fly')return;const q=S.cur,b=S.bal[i];if(!b||b.popped)return;const ok=i==q.ans;S.state='fb';b.popped=true;b.g.visible=false;sPop();
+ S.bal.forEach((o,k)=>{if(k!=i&&k!=q.ans)o.g.visible=false});
+ if(ok){S.score++;S.streak++;S.best=Math.max(S.best,S.streak);S.praise=PRAISE[Math.random()*PRAISE.length|0];burst(b.g.position,50,0x7dff9a,6);burst(b.g.position,60,0,7,true);sGood();S.turbo=1.6;flash('#7dff9a');owl.userData.happy=1.5}
+ else{S.streak=0;S.wrong.push(q);burst(b.g.position,15,0xffd166);sSoft();S.glow=q.ans;owl.userData.think=2;flash('#ffd166',.15)}
+ drawFB(ok);drawHUD();btnNext.visible=true}
+function results(){S.state='res';qP.visible=false;hud.visible=false;btnNext.visible=false;resP.visible=true;btnRe.visible=true;btnMis.visible=S.wrong.length>0;S.stage=2;drawRes();sGood();flash('#fff',.3);burst(new THREE.Vector3(rig.position.x,rig.position.y+3,rig.position.z-4),80,0,8,true);owl.userData.happy=3;$('copyB').style.display='block'}
+
+// ===================== 10. БАСҚАРУ (VR-контроллер, тышқан/саусақ, перне) =====================
+const RC=new THREE.Raycaster(),_m=new THREE.Matrix4();
+function targets(){const t=[];S.bal.forEach(b=>!b.popped&&b.g.visible&&t.push(b.m));btns.forEach(b=>b.visible&&t.push(b));return t}
+for(let i=0;i<2;i++){const c=renderer.xr.getController(i);c.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-8)]),new THREE.LineBasicMaterial({color:0xffffff})));
+ c.add(mk(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0xffd23f})));
+ c.addEventListener('selectstart',()=>{_m.identity().extractRotation(c.matrixWorld);RC.set(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld),new THREE.Vector3(0,0,-1).applyMatrix4(_m).normalize());const h=RC.intersectObjects(targets(),false)[0];if(h)h.object.userData.hit()});rig.add(c)}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(S.state!='menu'){yaw=cl(yaw-dx*.004,-.7,.7);pitch=cl(pitch-dy*.004,-.5,.5)}});
+cv.addEventListener('pointerup',e=>{if(drag&&drag.m<8){const r=cv.getBoundingClientRect();camera.updateMatrixWorld(true);RC.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const h=RC.intersectObjects(targets(),false)[0];if(h)h.object.userData.hit()}drag=null});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=e.key;if(k=='ArrowLeft')S.sel=Math.max(0,S.sel-1);if(k=='ArrowRight')S.sel=Math.min(Math.max(S.bal.length-1,0),S.sel+1);
+ if(k=='Enter'||k==' '){if(S.state=='fly')answer(S.sel);else if(S.state=='fb'||S.state=='ban')btnNext.userData.hit();else if(S.state=='res')btnRe.userData.hit()}});
+$('play').onclick=()=>startGame(QUESTIONS);
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vrBtn').style.display='inline-block'}).catch(()=>{});
+$('vrBtn').onclick=()=>{startGame(QUESTIONS);navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}).then(s=>{renderer.xr.setSession(s);s.addEventListener('end',()=>{S.state='menu';$('menu').style.display='flex';$('bar').style.display='none';qP.visible=hud.visible=resP.visible=false;btns.forEach(b=>b.visible=false)})}).catch(()=>{$('menu').style.display='flex'})};
+
+// ===================== 11. НЕГІЗГІ ЦИКЛ =====================
+const clock=new THREE.Clock();let sparkT=0;
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,xr=renderer.xr.isPresenting,rz=rig.position.z;
+ if(!xr){camera.rotation.set(pitch,yaw,0,'YXZ');camera.position.set(0,1.6,0)}
+ if(S.state=='menu'){rig.position.z-=3*dt;rig.rotation.y=Math.sin(t*.2)*.5;rig.position.y=2.5;owl.visible=false}
+ else{owl.visible=true;rig.rotation.y=0;rig.position.y+=(0-rig.position.y)*Math.min(1,dt*1.5)}
+ if(S.state=='fly'){const d=rz-S.bz,v=cl((d-5)*1.3,2,11);rig.position.z-=v*dt;if(rig.position.z<S.bz+5.5)rig.position.z=S.bz+5.5;
+  S.bal.forEach((b,i)=>{b.g.position.y=1.3+Math.sin(t*2+i)*.12;b.g.scale.setScalar(i==S.sel?1.08:1)})}
+ else if(S.state=='fb'){S.turbo=Math.max(0,S.turbo-dt);rig.position.z-=(1.5+S.turbo*7)*dt;const b=S.bal[S.glow];if(b){b.g.position.y=1.3+Math.sin(t*2)*.12;b.m.material.emissiveIntensity=.5+.4*Math.sin(t*8);b.g.scale.setScalar(1.1+.06*Math.sin(t*8));sparkT-=dt;if(sparkT<0){sparkT=.12;burst(b.g.position,4,0xfff1a8,1.5)}}}
+ else if(S.state=='res'||S.state=='menu'||S.state=='ban')rig.position.z-=2*dt;
+ sparkT-=0;if(S.state=='fly'||S.state=='fb'){const w=owl.getWorldPosition(new THREE.Vector3());if(Math.random()<.4)burst(new THREE.Vector3(w.x,w.y,w.z+.5),1,S.stage==2?0xfff1a8:0xffffff,.6)}
+ if(S.stage==2&&Math.random()<.15)burst(new THREE.Vector3(rz+rnd(-10,10),rnd(1,6),rz-rnd(5,25)).setX(rnd(-10,10)),1,0xfff08a,.4);
+ // кезеңдер: түс пен жарық lerp арқылы ауысады
+ const T=ST[S.state=='menu'?0:S.stage||0],k=Math.min(1,dt*.8);skyU.top.value.lerp(T.top,k);skyU.bot.value.lerp(T.bot,k);scene.fog.color.lerp(T.fog,k);ground.material.color.lerp(T.gr,k);hemi.intensity+=(T.hemi-hemi.intensity)*k;sun.intensity+=(T.sun-sun.intensity)*k;
+ sky.position.copy(rig.position);ground.position.set(rig.position.x,0,rig.position.z);
+ const rainOn=S.state!='menu'&&S.stage==1;rain.material.opacity+=((rainOn?.7:0)-rain.material.opacity)*k;rain.position.set(rig.position.x,0,rig.position.z);
+ for(let i=0;i<RN;i++){rp[i*3+1]-=14*dt;if(rp[i*3+1]<0)rp[i*3+1]=12}rain.geometry.attributes.position.needsUpdate=true;
+ props.forEach(p=>{if(p.g.position.z>rig.position.z+20)place(p,false);if(p.type=='bird'){p.g.position.z-=3*dt;p.g.position.x+=Math.sin(t+p.g.id)*dt;p.w.forEach((w,i)=>w.rotation.z=(i?1:-1)*Math.sin(t*9+p.g.id)*.7)}});
+ // үкі анимациясы: ұшады, қуанады, ойланады, жыпылықтайды
+ const u=owl.userData;owl.position.y=.8+Math.sin(t*3)*.05;u.happy=Math.max(0,u.happy-dt);u.think=Math.max(0,u.think-dt);
+ if(S.bal.length){const c=new THREE.Vector3();S.bal.forEach(b=>c.add(b.g.position));c.divideScalar(S.bal.length);owl.lookAt(c)}else owl.lookAt(rig.position.x,rig.position.y+1.3,rig.position.z-20);
+ arrowIn.rotation.z=u.happy>0?(1-u.happy/1.5)*Math.PI*2:Math.sin(t*2)*.05;if(u.happy>0)owl.position.y+=Math.abs(Math.sin(t*10))*.25;
+ arrowIn.scale.setScalar(u.think>0?1+Math.sin(t*8)*.06:1);const bl=(t%3.2)>3.1?.1:1;eyes.forEach(e=>e.scale.y=bl);
+ for(let i=0;i<NP;i++)if(pl[i]>0){pl[i]-=dt;pv[i*3+1]-=3*dt;pp[i*3]+=pv[i*3]*dt;pp[i*3+1]+=pv[i*3+1]*dt;pp[i*3+2]+=pv[i*3+2]*dt;if(pl[i]<=0)pp[i*3+1]=-999}pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true;
+ renderer.render(scene,camera)});
+</script>
+</body>
+</html>
